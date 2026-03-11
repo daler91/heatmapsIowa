@@ -1,0 +1,35 @@
+{
+  "package_name": "iowa-heatmap-handoff-package",
+  "recommended_architecture": "Frontend on a static host like Vercel, FastAPI backend on a Python host, MongoDB Atlas or MongoDB container for data.",
+  "required_env": {
+    "frontend": [
+      "REACT_APP_API_BASE_URL"
+    ],
+    "backend": [
+      "MONGO_URL",
+      "DB_NAME",
+      "CORS_ORIGINS"
+    ]
+  },
+  "included_files": [
+    "frontend/.env.example",
+    "backend/.env.example",
+    "frontend/Dockerfile",
+    "frontend/nginx.conf",
+    "backend/Dockerfile",
+    "docker-compose.yml",
+    "api/index.py",
+    "PORTABILITY.md",
+    "README.md"
+  ],
+  "startup_commands": {
+    "frontend_local": "cd frontend && yarn install && yarn start",
+    "backend_local": "cd backend && pip install -r requirements.txt && uvicorn server:app --host 0.0.0.0 --port 8001",
+    "docker_compose": "docker compose up --build"
+  },
+  "notes": [
+    "Use the hidden /setup-check route to verify handoff readiness.",
+    "Build the frontend with REACT_APP_API_BASE_URL pointing to your deployed backend.",
+    "Add your frontend domain to backend CORS_ORIGINS before going live."
+  ]
+}

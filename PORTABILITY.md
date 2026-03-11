@@ -18,6 +18,9 @@ This split works best because the frontend is static/build-friendly while the ba
 - Frontend no longer hardcodes a single environment variable pattern inside each page
 - Added `.env.example` files for frontend and backend
 - Added `api/index.py` so the backend app can also be imported from a serverless-style Python entrypoint if needed
+- Added Dockerfiles for frontend and backend plus `docker-compose.yml`
+- Added a hidden `/setup-check` route with pass/fail deployment checks and export-package download support
+- Added `handoff/export-package.json` for handoff-friendly deployment metadata
 
 ## Environment variables
 
@@ -62,5 +65,5 @@ If you deploy the frontend to Vercel:
 
 - Add a dedicated backend settings module for typed environment validation
 - Add request-size limits and friendlier upload errors
-- Add Dockerfiles for local parity across hosts
-- Add a frontend health/config check page to verify environment setup quickly
+- Add CI smoke tests that run setup-check style verification automatically
+- Add a true archive builder if you want downloadable code bundles grouped for handoff

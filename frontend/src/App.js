@@ -6,6 +6,7 @@ import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
 import DashboardPage from "./pages/DashboardPage";
 import DatasetsPage from "./pages/DatasetsPage";
+import SetupCheckPage from "./pages/SetupCheckPage";
 
 const navLinkClass = ({ isActive }) =>
   `nav-pill ${isActive ? "nav-pill-active" : "nav-pill-idle"}`;
@@ -51,6 +52,7 @@ function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/datasets" element={<DatasetsPage />} />
+            <Route path="/setup-check" element={<SetupCheckPage />} />
           </Routes>
         </main>
 

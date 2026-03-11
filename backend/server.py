@@ -17,6 +17,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 
 ROOT_DIR = Path(__file__).parent
+PROJECT_ROOT = ROOT_DIR.parent
 load_dotenv(ROOT_DIR / ".env")
 
 mongo_url = os.environ["MONGO_URL"]
@@ -25,6 +26,17 @@ db = client[os.environ["DB_NAME"]]
 
 app = FastAPI(title="Iowa Heatmap API")
 api_router = APIRouter(prefix="/api")
+PORTABILITY_FILE_PATHS = [
+    PROJECT_ROOT / "frontend" / ".env.example",
+    PROJECT_ROOT / "backend" / ".env.example",
+    PROJECT_ROOT / "frontend" / "Dockerfile",
+    PROJECT_ROOT / "backend" / "Dockerfile",
+    PROJECT_ROOT / "docker-compose.yml",
+    PROJECT_ROOT / "api" / "index.py",
+    PROJECT_ROOT / "README.md",
+    PROJECT_ROOT / "PORTABILITY.md",
+    PROJECT_ROOT / "handoff" / "export-package.json",
+]
 
 
 def parse_cors_origins(raw_value: str) -> List[str]:
@@ -989,6 +1001,31 @@ class DashboardResponse(BaseModel):
     year_breakdown: List[YearBreakdown]
 
 
+class SetupCheckItem(BaseModel):
+    key: str
+    label: str
+    status: str
+    detail: str
+
+
+class SetupCheckResponse(BaseModel):
+    overall_status: str
+    checks: List[SetupCheckItem]
+    api_base_hint: str
+    recommended_architecture: str
+    export_package_path: str
+
+
+class ExportPackageResponse(BaseModel):
+    package_name: str
+    generated_at: str
+    recommended_architecture: str
+    required_env: Dict[str, List[str]]
+    included_files: List[str]
+    startup_commands: Dict[str, str]
+    notes: List[str]
+
+
 def iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -1412,6 +1449,109 @@ async def startup_event() -> None:
 @api_router.get("/")
 async def root() -> dict:
     return {"message": "Iowa heatmap API is ready"}
+
+
+@api_router.get("/setup/check", response_model=SetupCheckResponse)
+async def get_setup_check() -> SetupCheckResponse:
+    checks: List[SetupCheckItem] = []
+
+    checks.append(
+        SetupCheckItem(
+            key="mongo-url",
+            label="Backend database URL",
+            status="pass" if bool(os.environ.get("MONGO_URL")) else "fail",
+            detail="MONGO_URL is configured for MongoDB access." if bool(os.environ.get("MONGO_URL")) else "MONGO_URL is missing.",
+        )
+    )
+    checks.append(
+        SetupCheckItem(
+            key="db-name",
+            label="Backend database name",
+            status="pass" if bool(os.environ.get("DB_NAME")) else "fail",
+            detail="DB_NAME is configured." if bool(os.environ.get("DB_NAME")) else "DB_NAME is missing.",
+        )
+    )
+
+    try:
+        await db.command("ping")
+        mongo_detail = "MongoDB connection responded successfully."
+        mongo_status = "pass"
+    except Exception as exc:
+        mongo_detail = f"MongoDB ping failed: {exc}"
+        mongo_status = "fail"
+    checks.append(
+        SetupCheckItem(
+            key="mongo-ping",
+            label="Database connection",
+            status=mongo_status,
+            detail=mongo_detail,
+        )
+    )
+
+    dataset_count = await db.datasets.count_documents({})
+    checks.append(
+        SetupCheckItem(
+            key="seeded-datasets",
+            label="Demo datasets available",
+            status="pass" if dataset_count >= 2 else "warn",
+            detail=f"Found {dataset_count} dataset(s) in the database.",
+        )
+    )
+
+    missing_paths = [str(path.relative_to(PROJECT_ROOT)) for path in PORTABILITY_FILE_PATHS if not path.exists()]
+    checks.append(
+        SetupCheckItem(
+            key="portability-files",
+            label="Portability handoff files",
+            status="pass" if not missing_paths else "fail",
+            detail="All handoff files are present." if not missing_paths else f"Missing: {', '.join(missing_paths)}",
+        )
+    )
+
+    cors_value = os.environ.get("CORS_ORIGINS", "")
+    checks.append(
+        SetupCheckItem(
+            key="cors-origins",
+            label="Frontend allowlist",
+            status="pass" if bool(cors_value) else "warn",
+            detail=f"CORS_ORIGINS is set to: {cors_value or 'not configured'}",
+        )
+    )
+
+    overall_status = "pass" if all(check.status == "pass" for check in checks) else "warn"
+
+    return SetupCheckResponse(
+        overall_status=overall_status,
+        checks=checks,
+        api_base_hint="Use REACT_APP_API_BASE_URL on the frontend host and point it at this backend domain.",
+        recommended_architecture="Frontend on Vercel or another static host, FastAPI backend on a Python host, MongoDB Atlas for the database.",
+        export_package_path="/api/setup/export-package",
+    )
+
+
+@api_router.get("/setup/export-package", response_model=ExportPackageResponse)
+async def get_export_package() -> ExportPackageResponse:
+    included_files = [str(path.relative_to(PROJECT_ROOT)) for path in PORTABILITY_FILE_PATHS if path.exists()]
+    return ExportPackageResponse(
+        package_name="iowa-heatmap-handoff-package",
+        generated_at=iso_now(),
+        recommended_architecture="Frontend on Vercel or another static host, FastAPI backend on a Python host, MongoDB Atlas for the database.",
+        required_env={
+            "frontend": ["REACT_APP_API_BASE_URL"],
+            "backend": ["MONGO_URL", "DB_NAME", "CORS_ORIGINS"],
+        },
+        included_files=included_files,
+        startup_commands={
+            "frontend_local": "cd frontend && yarn install && yarn start",
+            "backend_local": "cd backend && pip install -r requirements.txt && uvicorn server:app --host 0.0.0.0 --port 8001",
+            "docker_compose": "docker compose up --build",
+        },
+        notes=[
+            "Set the frontend API base URL to your deployed backend domain before building the frontend.",
+            "Update backend CORS_ORIGINS to include your frontend domain.",
+            "CSV uploads are processed in memory, so large files may need higher request limits on your backend host.",
+        ],
+    )
 
 
 @api_router.get("/heatmap/template")
