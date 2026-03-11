@@ -38,6 +38,9 @@ Help me build a heatmap app. Focusing on Iowa.
 - Added Dataset Studio route for CSV upload and dataset guidance
 - Implemented responsive navigation, animations, and high-contrast styling based on design guidelines
 - Added automated backend tests and completed end-to-end UI validation
+- Added support for dynamic custom CSV fields, including numeric custom fields that can control marker size and color
+- Added automatic custom-field filters, custom-field metadata in dataset summaries, and custom-field rendering across detail panels and dataset views
+- Fixed mixed-validity numeric column handling so malformed row values fall back safely instead of removing the field from map styling controls
 
 ## Prioritized Backlog
 ### P0

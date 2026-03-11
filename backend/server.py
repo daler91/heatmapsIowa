@@ -377,6 +377,8 @@ def clean_float(value, fallback: float = 0.0) -> float:
     if value is None or pd.isna(value):
         return fallback
     try:
+        if isinstance(value, str):
+            value = value.replace(",", "").replace("$", "").replace("%", "").strip()
         return float(value)
     except (TypeError, ValueError):
         return fallback
@@ -439,8 +441,10 @@ def classify_custom_columns(dataframe: pd.DataFrame, custom_columns: List[str]) 
         if series.empty:
             categorical_columns.append(column)
             continue
-        converted = pd.to_numeric(series, errors="coerce")
-        if converted.notna().all():
+        cleaned_series = series.astype(str).str.replace(",", "", regex=False).str.replace(r"[$%]", "", regex=True).str.strip()
+        converted = pd.to_numeric(cleaned_series, errors="coerce")
+        numeric_ratio = converted.notna().sum() / len(cleaned_series)
+        if converted.notna().sum() > 0 and numeric_ratio >= 0.5:
             numeric_columns.append(column)
         else:
             categorical_columns.append(column)
