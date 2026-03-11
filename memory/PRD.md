@@ -46,6 +46,9 @@ Help me build a heatmap app. Focusing on Iowa.
 - Refactored frontend API access into a shared config layer so the app can point at a non-Emergent backend using environment variables instead of page-level hardcoding
 - Added portability support files: `frontend/.env.example`, `backend/.env.example`, root `PORTABILITY.md`, and `api/index.py` for serverless-style backend imports
 - Hardened backend CORS parsing so moving the frontend to another host is simpler and more predictable
+- Added Docker support with separate frontend/backend Dockerfiles, nginx SPA serving, service-specific docker ignore files, root `.dockerignore`, and `docker-compose.yml`
+- Added a hidden `/setup-check` page with simple pass/fail deployment checks, technical details, and export-package download support
+- Added handoff assets including `handoff/export-package.json` and a rewritten root `README.md` tailored for moving the app to another host
 
 ## Prioritized Backlog
 ### P0
@@ -57,6 +60,7 @@ Help me build a heatmap app. Focusing on Iowa.
 - CSV validation preview before upload
 - Optional dataset-specific labels for summary cards (for example, showing dollars lent instead of generic score language)
 - Optional chart container hardening to eliminate transient Recharts width/height warnings during route transitions
+- Migrate FastAPI startup/shutdown handlers from `@app.on_event` to lifespan API for long-term framework compatibility
 
 ### P2
 - Saved filter presets for recurring board or partner reports
