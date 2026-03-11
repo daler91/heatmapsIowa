@@ -28,6 +28,8 @@ api_router = APIRouter(prefix="/api")
 
 DEMO_DATASET_ID = "demo-iowa-opportunities"
 DEMO_DATASET_NAME = "Iowa Opportunity Signals"
+LENDING_DEMO_DATASET_ID = "demo-iowa-city-lending"
+LENDING_DEMO_DATASET_NAME = "Iowa City Lending Snapshot"
 RESERVED_UPLOAD_COLUMNS = {
     "id",
     "label",
@@ -266,6 +268,626 @@ DEMO_POINT_SEED = [
     },
 ]
 
+LENDING_DEMO_POINT_SEED = [
+    {
+        "label": "Des Moines Lending Pool",
+        "city": "Des Moines",
+        "county": "Polk",
+        "sector": "Small Business Lending",
+        "year": 2025,
+        "value": 95,
+        "latitude": 41.5868,
+        "longitude": -93.6250,
+        "description": "Largest sample lending pool in the state, driven by downtown growth, neighborhood revitalization, and flexible capital products.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["capital", "downtown", "small-business"],
+        "custom_numeric_fields": {
+            "dollars_lent": 24500000,
+            "loans_count": 132,
+            "approval_rate": 71,
+            "average_loan_size": 185606,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Small business expansion",
+            "lender_type": "Regional nonprofit fund",
+        },
+    },
+    {
+        "label": "Cedar Rapids Manufacturing Fund",
+        "city": "Cedar Rapids",
+        "county": "Linn",
+        "sector": "Manufacturing Finance",
+        "year": 2025,
+        "value": 92,
+        "latitude": 41.9779,
+        "longitude": -91.6656,
+        "description": "Strong equipment and working-capital lending for advanced manufacturing firms and suppliers.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["manufacturing", "equipment", "suppliers"],
+        "custom_numeric_fields": {
+            "dollars_lent": 18600000,
+            "loans_count": 94,
+            "approval_rate": 68,
+            "average_loan_size": 197872,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Industrial modernization",
+            "lender_type": "Revolving loan fund",
+        },
+    },
+    {
+        "label": "Davenport Corridor Lending",
+        "city": "Davenport",
+        "county": "Scott",
+        "sector": "Commercial Lending",
+        "year": 2025,
+        "value": 88,
+        "latitude": 41.5236,
+        "longitude": -90.5776,
+        "description": "East Iowa commercial lending with emphasis on logistics, riverfront industry, and storefront reinvestment.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["commercial", "logistics", "riverfront"],
+        "custom_numeric_fields": {
+            "dollars_lent": 15800000,
+            "loans_count": 77,
+            "approval_rate": 66,
+            "average_loan_size": 205195,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Commercial corridor renewal",
+            "lender_type": "Regional bank partnership",
+        },
+    },
+    {
+        "label": "Sioux City Access Capital",
+        "city": "Sioux City",
+        "county": "Woodbury",
+        "sector": "Community Lending",
+        "year": 2025,
+        "value": 84,
+        "latitude": 42.4963,
+        "longitude": -96.4059,
+        "description": "Western Iowa lending focused on business retention, trucking services, and community-scale investments.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["community", "retention", "west-iowa"],
+        "custom_numeric_fields": {
+            "dollars_lent": 12300000,
+            "loans_count": 69,
+            "approval_rate": 64,
+            "average_loan_size": 178261,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Business retention",
+            "lender_type": "Community development lender",
+        },
+    },
+    {
+        "label": "Iowa City Growth Lending",
+        "city": "Iowa City",
+        "county": "Johnson",
+        "sector": "Startup Finance",
+        "year": 2025,
+        "value": 89,
+        "latitude": 41.6611,
+        "longitude": -91.5302,
+        "description": "University-adjacent lending to startups, clinical spinouts, and service firms scaling in Johnson County.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["startup", "bioscience", "innovation"],
+        "custom_numeric_fields": {
+            "dollars_lent": 14900000,
+            "loans_count": 73,
+            "approval_rate": 72,
+            "average_loan_size": 204109,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Innovation growth",
+            "lender_type": "University-linked fund",
+        },
+    },
+    {
+        "label": "Council Bluffs Freight Lending",
+        "city": "Council Bluffs",
+        "county": "Pottawattamie",
+        "sector": "Logistics Finance",
+        "year": 2025,
+        "value": 86,
+        "latitude": 41.2619,
+        "longitude": -95.8608,
+        "description": "Freight and warehouse financing remains strong due to interstate access and cross-state partnerships.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["freight", "warehouse", "interstate"],
+        "custom_numeric_fields": {
+            "dollars_lent": 13400000,
+            "loans_count": 71,
+            "approval_rate": 67,
+            "average_loan_size": 188732,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Freight expansion",
+            "lender_type": "Infrastructure lender",
+        },
+    },
+    {
+        "label": "Ames Innovation Lending",
+        "city": "Ames",
+        "county": "Story",
+        "sector": "Startup Finance",
+        "year": 2025,
+        "value": 87,
+        "latitude": 42.0308,
+        "longitude": -93.6319,
+        "description": "Startup and AgTech founders continue drawing flexible capital for commercialization and pilot growth.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["agtech", "startup", "commercialization"],
+        "custom_numeric_fields": {
+            "dollars_lent": 12800000,
+            "loans_count": 64,
+            "approval_rate": 74,
+            "average_loan_size": 200000,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Innovation growth",
+            "lender_type": "Seed capital network",
+        },
+    },
+    {
+        "label": "Waterloo Workforce Lending",
+        "city": "Waterloo",
+        "county": "Black Hawk",
+        "sector": "Workforce Finance",
+        "year": 2025,
+        "value": 79,
+        "latitude": 42.4928,
+        "longitude": -92.3426,
+        "description": "Capital products support employer-led expansions tied to training and talent retention projects.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["workforce", "retention", "training"],
+        "custom_numeric_fields": {
+            "dollars_lent": 9700000,
+            "loans_count": 58,
+            "approval_rate": 63,
+            "average_loan_size": 167241,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Workforce expansion",
+            "lender_type": "Regional workforce lender",
+        },
+    },
+    {
+        "label": "Dubuque Downtown Loan Hub",
+        "city": "Dubuque",
+        "county": "Dubuque",
+        "sector": "Downtown Revitalization",
+        "year": 2025,
+        "value": 82,
+        "latitude": 42.5006,
+        "longitude": -90.6646,
+        "description": "Downtown mixed-use, tourism, and small business projects continue to pull financing into the city core.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["downtown", "tourism", "small-business"],
+        "custom_numeric_fields": {
+            "dollars_lent": 11100000,
+            "loans_count": 60,
+            "approval_rate": 70,
+            "average_loan_size": 185000,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Downtown revitalization",
+            "lender_type": "Main street fund",
+        },
+    },
+    {
+        "label": "Mason City Main Street Lending",
+        "city": "Mason City",
+        "county": "Cerro Gordo",
+        "sector": "Community Lending",
+        "year": 2024,
+        "value": 74,
+        "latitude": 43.1536,
+        "longitude": -93.2010,
+        "description": "Small-dollar business lending is supporting corridor activation and housing-related business services.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["main-street", "housing", "services"],
+        "custom_numeric_fields": {
+            "dollars_lent": 7400000,
+            "loans_count": 49,
+            "approval_rate": 69,
+            "average_loan_size": 151020,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Main street recovery",
+            "lender_type": "Community loan pool",
+        },
+    },
+    {
+        "label": "Marshalltown Recovery Capital",
+        "city": "Marshalltown",
+        "county": "Marshall",
+        "sector": "Community Lending",
+        "year": 2024,
+        "value": 76,
+        "latitude": 42.0494,
+        "longitude": -92.9070,
+        "description": "Recovery-oriented lending supports childcare, services, and employer stability in the local economy.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["childcare", "recovery", "services"],
+        "custom_numeric_fields": {
+            "dollars_lent": 8100000,
+            "loans_count": 51,
+            "approval_rate": 65,
+            "average_loan_size": 158824,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Community recovery",
+            "lender_type": "Nonprofit recovery fund",
+        },
+    },
+    {
+        "label": "Ottumwa Catalyst Lending",
+        "city": "Ottumwa",
+        "county": "Wapello",
+        "sector": "Industrial Finance",
+        "year": 2024,
+        "value": 71,
+        "latitude": 41.0200,
+        "longitude": -92.4149,
+        "description": "Capital is moving into redevelopment and industrial reuse projects with moderate but improving volume.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["industrial", "redevelopment", "reuse"],
+        "custom_numeric_fields": {
+            "dollars_lent": 6200000,
+            "loans_count": 38,
+            "approval_rate": 61,
+            "average_loan_size": 163158,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Industrial reuse",
+            "lender_type": "Regional CDFI",
+        },
+    },
+    {
+        "label": "Burlington River Corridor Lending",
+        "city": "Burlington",
+        "county": "Des Moines",
+        "sector": "Commercial Lending",
+        "year": 2024,
+        "value": 69,
+        "latitude": 40.8075,
+        "longitude": -91.1129,
+        "description": "River corridor lending remains active for business retention and small-scale industrial expansion.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["river-corridor", "retention", "commercial"],
+        "custom_numeric_fields": {
+            "dollars_lent": 5800000,
+            "loans_count": 34,
+            "approval_rate": 60,
+            "average_loan_size": 170588,
+        },
+        "custom_categorical_fields": {
+            "target_program": "River corridor business growth",
+            "lender_type": "Regional bank partnership",
+        },
+    },
+    {
+        "label": "Fort Dodge Growth Capital",
+        "city": "Fort Dodge",
+        "county": "Webster",
+        "sector": "Community Lending",
+        "year": 2024,
+        "value": 72,
+        "latitude": 42.5066,
+        "longitude": -94.1908,
+        "description": "Flexible capital supports business modernization and broadband-linked growth in north central Iowa.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["modernization", "broadband", "community"],
+        "custom_numeric_fields": {
+            "dollars_lent": 6900000,
+            "loans_count": 41,
+            "approval_rate": 67,
+            "average_loan_size": 168293,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Modernization lending",
+            "lender_type": "Community loan pool",
+        },
+    },
+    {
+        "label": "Muscatine Small Business Lending",
+        "city": "Muscatine",
+        "county": "Muscatine",
+        "sector": "Small Business Lending",
+        "year": 2024,
+        "value": 73,
+        "latitude": 41.4245,
+        "longitude": -91.0432,
+        "description": "Manufacturing-adjacent suppliers and service firms continue to draw stable lending demand.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["suppliers", "services", "small-business"],
+        "custom_numeric_fields": {
+            "dollars_lent": 7100000,
+            "loans_count": 43,
+            "approval_rate": 66,
+            "average_loan_size": 165116,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Supplier growth",
+            "lender_type": "Local loan consortium",
+        },
+    },
+    {
+        "label": "Clinton Corridor Capital",
+        "city": "Clinton",
+        "county": "Clinton",
+        "sector": "Commercial Lending",
+        "year": 2024,
+        "value": 68,
+        "latitude": 41.8445,
+        "longitude": -90.1887,
+        "description": "Corridor reinvestment lending remains steady, with selective growth in services and logistics support.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["corridor", "services", "logistics"],
+        "custom_numeric_fields": {
+            "dollars_lent": 5400000,
+            "loans_count": 32,
+            "approval_rate": 58,
+            "average_loan_size": 168750,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Corridor renewal",
+            "lender_type": "Regional revitalization fund",
+        },
+    },
+    {
+        "label": "Pella Expansion Lending",
+        "city": "Pella",
+        "county": "Marion",
+        "sector": "Manufacturing Finance",
+        "year": 2025,
+        "value": 83,
+        "latitude": 41.4081,
+        "longitude": -92.9163,
+        "description": "Business expansion lending remains strong among advanced manufacturers and supplier networks.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["expansion", "manufacturing", "supplier"],
+        "custom_numeric_fields": {
+            "dollars_lent": 10200000,
+            "loans_count": 47,
+            "approval_rate": 73,
+            "average_loan_size": 217021,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Business expansion",
+            "lender_type": "Manufacturing growth fund",
+        },
+    },
+    {
+        "label": "Newton Reinvestment Lending",
+        "city": "Newton",
+        "county": "Jasper",
+        "sector": "Industrial Finance",
+        "year": 2024,
+        "value": 75,
+        "latitude": 41.6990,
+        "longitude": -93.0470,
+        "description": "Industrial site reuse and employer attraction efforts are matched by moderate loan activity.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["reinvestment", "industrial", "sites"],
+        "custom_numeric_fields": {
+            "dollars_lent": 7900000,
+            "loans_count": 39,
+            "approval_rate": 64,
+            "average_loan_size": 202564,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Industrial reuse",
+            "lender_type": "Regional CDFI",
+        },
+    },
+    {
+        "label": "Decorah Main Street Lending",
+        "city": "Decorah",
+        "county": "Winneshiek",
+        "sector": "Downtown Revitalization",
+        "year": 2024,
+        "value": 70,
+        "latitude": 43.3033,
+        "longitude": -91.7857,
+        "description": "Smaller but healthy lending volume supports tourism, downtown commerce, and local entrepreneurship.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["tourism", "downtown", "entrepreneurship"],
+        "custom_numeric_fields": {
+            "dollars_lent": 4900000,
+            "loans_count": 31,
+            "approval_rate": 72,
+            "average_loan_size": 158065,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Main street entrepreneurship",
+            "lender_type": "Community loan pool",
+        },
+    },
+    {
+        "label": "Spencer Regional Lending",
+        "city": "Spencer",
+        "county": "Clay",
+        "sector": "Community Lending",
+        "year": 2024,
+        "value": 67,
+        "latitude": 43.1414,
+        "longitude": -95.1444,
+        "description": "Northwest Iowa lending is smaller in volume but steady for local business continuity and services.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["northwest", "continuity", "services"],
+        "custom_numeric_fields": {
+            "dollars_lent": 4300000,
+            "loans_count": 28,
+            "approval_rate": 62,
+            "average_loan_size": 153571,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Rural business continuity",
+            "lender_type": "Community lender",
+        },
+    },
+    {
+        "label": "Carroll Ag Lending Pool",
+        "city": "Carroll",
+        "county": "Carroll",
+        "sector": "Ag Finance",
+        "year": 2024,
+        "value": 72,
+        "latitude": 42.0650,
+        "longitude": -94.8669,
+        "description": "Capital is flowing into ag-linked businesses, light manufacturing, and rural service providers.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["ag", "rural", "services"],
+        "custom_numeric_fields": {
+            "dollars_lent": 6600000,
+            "loans_count": 37,
+            "approval_rate": 70,
+            "average_loan_size": 178378,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Ag-linked business growth",
+            "lender_type": "Rural lending network",
+        },
+    },
+    {
+        "label": "Boone Workforce Loan Fund",
+        "city": "Boone",
+        "county": "Boone",
+        "sector": "Workforce Finance",
+        "year": 2024,
+        "value": 71,
+        "latitude": 42.0597,
+        "longitude": -93.8802,
+        "description": "Workforce and service-sector lending continues to support smaller market employers.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["workforce", "services", "small-market"],
+        "custom_numeric_fields": {
+            "dollars_lent": 6100000,
+            "loans_count": 35,
+            "approval_rate": 65,
+            "average_loan_size": 174286,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Workforce support",
+            "lender_type": "Community loan pool",
+        },
+    },
+    {
+        "label": "Waverly Community Lending",
+        "city": "Waverly",
+        "county": "Bremer",
+        "sector": "Community Lending",
+        "year": 2024,
+        "value": 66,
+        "latitude": 42.7258,
+        "longitude": -92.4755,
+        "description": "Steady but smaller volume lending supports local ownership transitions and service-based firms.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["ownership", "services", "community"],
+        "custom_numeric_fields": {
+            "dollars_lent": 4100000,
+            "loans_count": 27,
+            "approval_rate": 71,
+            "average_loan_size": 151852,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Local ownership transition",
+            "lender_type": "Community loan pool",
+        },
+    },
+    {
+        "label": "Storm Lake Opportunity Lending",
+        "city": "Storm Lake",
+        "county": "Buena Vista",
+        "sector": "Community Lending",
+        "year": 2024,
+        "value": 65,
+        "latitude": 42.6411,
+        "longitude": -95.2097,
+        "description": "Multicultural business formation and service-sector lending continue to build gradual momentum.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["multicultural", "formation", "services"],
+        "custom_numeric_fields": {
+            "dollars_lent": 3900000,
+            "loans_count": 26,
+            "approval_rate": 69,
+            "average_loan_size": 150000,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Entrepreneurship access",
+            "lender_type": "Inclusive capital network",
+        },
+    },
+    {
+        "label": "Bettendorf Professional Lending",
+        "city": "Bettendorf",
+        "county": "Scott",
+        "sector": "Commercial Lending",
+        "year": 2025,
+        "value": 81,
+        "latitude": 41.5250,
+        "longitude": -90.5151,
+        "description": "Professional services and regional office growth are keeping lending demand strong on the eastern metro edge.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["professional", "office", "east-iowa"],
+        "custom_numeric_fields": {
+            "dollars_lent": 9800000,
+            "loans_count": 52,
+            "approval_rate": 70,
+            "average_loan_size": 188462,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Professional services growth",
+            "lender_type": "Regional bank partnership",
+        },
+    },
+    {
+        "label": "West Des Moines Capital Access",
+        "city": "West Des Moines",
+        "county": "Dallas",
+        "sector": "Commercial Lending",
+        "year": 2025,
+        "value": 90,
+        "latitude": 41.5772,
+        "longitude": -93.7113,
+        "description": "Corporate services, mixed-use projects, and growth-stage firms continue drawing large loan volume west of the capital.",
+        "source_label": "Demo city lending dataset",
+        "tags": ["mixed-use", "growth-stage", "capital"],
+        "custom_numeric_fields": {
+            "dollars_lent": 20100000,
+            "loans_count": 101,
+            "approval_rate": 73,
+            "average_loan_size": 199010,
+        },
+        "custom_categorical_fields": {
+            "target_program": "Growth-stage business lending",
+            "lender_type": "Regional growth lender",
+        },
+    },
+]
+
+DEMO_DATASETS = [
+    {
+        "dataset_id": DEMO_DATASET_ID,
+        "name": DEMO_DATASET_NAME,
+        "description": "Demo Iowa economic development signal dataset with point-based heat spots.",
+        "default_color_field": "value",
+        "default_size_field": "value",
+        "point_seed": DEMO_POINT_SEED,
+    },
+    {
+        "dataset_id": LENDING_DEMO_DATASET_ID,
+        "name": LENDING_DEMO_DATASET_NAME,
+        "description": "Sample dataset showing money lent to Iowa cities, including loan counts, approval rates, and program focus.",
+        "default_color_field": "dollars_lent",
+        "default_size_field": "loans_count",
+        "point_seed": LENDING_DEMO_POINT_SEED,
+    },
+]
+
 
 class DatasetSummary(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -284,6 +906,8 @@ class DatasetSummary(BaseModel):
     custom_numeric_fields: List[str] = []
     custom_categorical_fields: List[str] = []
     visual_numeric_fields: List[str] = []
+    default_color_field: str = "value"
+    default_size_field: str = "value"
 
 
 class HeatmapPoint(BaseModel):
@@ -467,6 +1091,8 @@ def build_dataset_doc(
     uploaded_at: str,
     points: List[dict],
     file_name: Optional[str] = None,
+    default_color_field: str = "value",
+    default_size_field: str = "value",
 ) -> dict:
     sectors = sorted({point["sector"] for point in points})
     years = sorted({point["year"] for point in points})
@@ -476,6 +1102,7 @@ def build_dataset_doc(
     custom_categorical_fields = sorted(
         {key for point in points for key in point.get("custom_categorical_fields", {}).keys()}
     )
+    visual_numeric_fields = ["value", *custom_numeric_fields]
     return {
         "dataset_id": dataset_id,
         "name": name,
@@ -490,7 +1117,9 @@ def build_dataset_doc(
         "custom_fields": sorted({*custom_numeric_fields, *custom_categorical_fields}),
         "custom_numeric_fields": custom_numeric_fields,
         "custom_categorical_fields": custom_categorical_fields,
-        "visual_numeric_fields": ["value", *custom_numeric_fields],
+        "visual_numeric_fields": visual_numeric_fields,
+        "default_color_field": default_color_field if default_color_field in visual_numeric_fields else "value",
+        "default_size_field": default_size_field if default_size_field in visual_numeric_fields else "value",
     }
 
 
@@ -736,32 +1365,36 @@ async def get_points_for_dataset(
 
 
 async def ensure_demo_dataset() -> None:
-    existing_dataset = await db.datasets.find_one({"dataset_id": DEMO_DATASET_ID}, {"_id": 0})
-    existing_points = await db.heatmap_points.count_documents({"dataset_id": DEMO_DATASET_ID})
-    uploaded_at = existing_dataset.get("uploaded_at", iso_now()) if existing_dataset else iso_now()
-    points = [
-        build_point_record(seed, DEMO_DATASET_ID, DEMO_DATASET_NAME, "demo", uploaded_at)
-        for seed in DEMO_POINT_SEED
-    ]
-    dataset_doc = build_dataset_doc(
-        DEMO_DATASET_ID,
-        DEMO_DATASET_NAME,
-        "Demo Iowa economic development signal dataset with point-based heat spots.",
-        "demo",
-        uploaded_at,
-        points,
-    )
-    dataset_doc["uploaded_at"] = uploaded_at
-    dataset_doc["last_updated"] = iso_now()
+    for demo_dataset in DEMO_DATASETS:
+        dataset_id = demo_dataset["dataset_id"]
+        existing_dataset = await db.datasets.find_one({"dataset_id": dataset_id}, {"_id": 0})
+        existing_points = await db.heatmap_points.count_documents({"dataset_id": dataset_id})
+        uploaded_at = existing_dataset.get("uploaded_at", iso_now()) if existing_dataset else iso_now()
+        points = [
+            build_point_record(seed, dataset_id, demo_dataset["name"], "demo", uploaded_at)
+            for seed in demo_dataset["point_seed"]
+        ]
+        dataset_doc = build_dataset_doc(
+            dataset_id,
+            demo_dataset["name"],
+            demo_dataset["description"],
+            "demo",
+            uploaded_at,
+            points,
+            default_color_field=demo_dataset.get("default_color_field", "value"),
+            default_size_field=demo_dataset.get("default_size_field", "value"),
+        )
+        dataset_doc["uploaded_at"] = uploaded_at
+        dataset_doc["last_updated"] = iso_now()
 
-    await db.datasets.update_one(
-        {"dataset_id": DEMO_DATASET_ID},
-        {"$set": dataset_doc},
-        upsert=True,
-    )
+        await db.datasets.update_one(
+            {"dataset_id": dataset_id},
+            {"$set": dataset_doc},
+            upsert=True,
+        )
 
-    if not existing_points:
-        await db.heatmap_points.insert_many(points)
+        if not existing_points:
+            await db.heatmap_points.insert_many(points)
 
 
 @app.on_event("startup")
@@ -953,6 +1586,8 @@ async def upload_heatmap_dataset(
         uploaded_at,
         points,
         file.filename,
+        default_color_field="value",
+        default_size_field="value",
     )
 
     await db.datasets.insert_one(dict(dataset_doc))

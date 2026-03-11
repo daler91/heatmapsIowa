@@ -38,6 +38,56 @@ def test_heatmap_datasets_returns_list(api_client, api_base_url):
     assert isinstance(first.get("point_count"), int)
 
 
+def test_city_lending_demo_dataset_is_available(api_client, api_base_url):
+    response = api_client.get(f"{api_base_url}/api/heatmap/datasets", timeout=20)
+    assert response.status_code == 200
+
+    datasets = response.json()
+    lending_dataset = next(dataset for dataset in datasets if dataset["dataset_id"] == "demo-iowa-city-lending")
+    assert lending_dataset["default_color_field"] == "dollars_lent"
+    assert lending_dataset["default_size_field"] == "loans_count"
+    assert "dollars_lent" in lending_dataset["custom_numeric_fields"]
+    assert "target_program" in lending_dataset["custom_categorical_fields"]
+    assert lending_dataset["point_count"] >= 20
+
+
+def test_lending_bootstrap_returns_city_points_with_lending_custom_fields(api_client, api_base_url):
+    response = api_client.get(
+        f"{api_base_url}/api/heatmap/bootstrap",
+        params={"dataset_id": "demo-iowa-city-lending"},
+        timeout=20,
+    )
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["active_dataset_id"] == "demo-iowa-city-lending"
+    assert len(data["points"]) >= 20
+    assert any("dollars_lent" in point.get("custom_numeric_fields", {}) for point in data["points"])
+    assert any("loans_count" in point.get("custom_numeric_fields", {}) for point in data["points"])
+    assert any("approval_rate" in point.get("custom_numeric_fields", {}) for point in data["points"])
+    assert any("target_program" in point.get("custom_categorical_fields", {}) for point in data["points"])
+
+
+def test_original_demo_dataset_still_loads_with_value_defaults(api_client, api_base_url):
+    datasets_response = api_client.get(f"{api_base_url}/api/heatmap/datasets", timeout=20)
+    assert datasets_response.status_code == 200
+    datasets = datasets_response.json()
+
+    original_dataset = next(dataset for dataset in datasets if dataset["dataset_id"] == "demo-iowa-opportunities")
+    assert original_dataset["default_color_field"] == "value"
+    assert original_dataset["default_size_field"] == "value"
+
+    bootstrap_response = api_client.get(
+        f"{api_base_url}/api/heatmap/bootstrap",
+        params={"dataset_id": "demo-iowa-opportunities"},
+        timeout=20,
+    )
+    assert bootstrap_response.status_code == 200
+    bootstrap_data = bootstrap_response.json()
+    assert bootstrap_data["active_dataset_id"] == "demo-iowa-opportunities"
+    assert len(bootstrap_data["points"]) > 0
+
+
 def test_heatmap_bootstrap_returns_demo_payload(api_client, api_base_url):
     response = api_client.get(f"{api_base_url}/api/heatmap/bootstrap", timeout=20)
     assert response.status_code == 200

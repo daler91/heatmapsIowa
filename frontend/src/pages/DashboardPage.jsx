@@ -553,6 +553,8 @@ export default function DashboardPage() {
     setSelectedPoint((current) => dashboard.points.find((point) => point.id === current?.id) || dashboard.points[0]);
   }, [dashboard.points]);
 
+  const activeDataset = useMemo(() => dashboard.datasets.find((dataset) => dataset.dataset_id === activeDatasetId), [dashboard.datasets, activeDatasetId]);
+
   useEffect(() => {
     const visualFields = dashboard.filter_options.visual_numeric_fields || ["value"];
     setVisualSettings((current) => ({
@@ -561,7 +563,17 @@ export default function DashboardPage() {
     }));
   }, [dashboard.filter_options.visual_numeric_fields]);
 
-  const activeDataset = useMemo(() => dashboard.datasets.find((dataset) => dataset.dataset_id === activeDatasetId), [dashboard.datasets, activeDatasetId]);
+  useEffect(() => {
+    if (!activeDataset) return;
+    const visualFields = dashboard.filter_options.visual_numeric_fields || ["value"];
+    const defaultColorField = activeDataset.default_color_field || "value";
+    const defaultSizeField = activeDataset.default_size_field || "value";
+
+    setVisualSettings({
+      colorField: visualFields.includes(defaultColorField) ? defaultColorField : "value",
+      sizeField: visualFields.includes(defaultSizeField) ? defaultSizeField : "value",
+    });
+  }, [activeDataset?.dataset_id]);
 
   const metricCards = useMemo(
     () => [

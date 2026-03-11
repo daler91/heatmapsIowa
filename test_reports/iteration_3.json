@@ -1,0 +1,48 @@
+{
+  "summary": "Executed backend + frontend regression for the new Iowa City Lending Snapshot dataset on the public URL. Backend API validations passed (11/11), including dataset availability, metadata defaults, 20+ city points, and custom lending fields. Frontend revealed one integration bug: lending dataset default visual settings are not auto-applied after dataset switch.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Dashboard dataset switch -> Iowa City Lending Snapshot",
+        "issue": "After selecting lending dataset, UI keeps Color/Size as Value/Value instead of applying dataset defaults Dollars Lent/Loans Count.",
+        "affected_selectors": [
+          "[data-testid='dashboard-filter-dataset-select']",
+          "[data-testid='dashboard-active-dataset-color-style-value']",
+          "[data-testid='dashboard-active-dataset-size-style-value']"
+        ]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_heatmap_endpoints.py",
+    "/app/backend/tests/test_heatmap_requirements_gap.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix DashboardPage visual default sync so dataset switch applies activeDataset.default_color_field/default_size_field after new filter_options load.",
+    "Re-test frontend dataset-switch flow for both demo-iowa-city-lending and demo-iowa-opportunities after fix."
+  ],
+  "critical_code_review_comments": [
+    "Likely RCA in DashboardPage useEffect ordering/dependencies: the effect tied to activeDataset?.dataset_id computes defaults using possibly stale dashboard.filter_options.visual_numeric_fields, causing fallback to value/value and no re-apply when fresh bootstrap response arrives.",
+    "Backend implementation is correct for this feature set (lending defaults are returned as dollars_lent/loans_count and lending points include custom fields)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_heatmap_endpoints.py",
+    "/app/test_reports/iteration_3.json"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "83%"
+  },
+  "seed_data_creation": "Temporary uploaded datasets were created by pytest upload flow checks.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use public URL from frontend/.env. Backend is green with 11 passing tests. Frontend bug reproduced consistently: switching to lending dataset keeps style as Value/Value though metadata defaults are correct. Custom lending fields (target_program, loans_count, dollars_lent) do appear in detail panel.",
+  "rca of the issue": "Repro: open dashboard -> choose 'Iowa City Lending Snapshot' in dataset selector. Expected: color/size style auto-switch to Dollars Lent / Loans Count. Actual: remains Value / Value. Probable cause: dataset-default useEffect runs with stale visual field list from prior dataset and falls back to value/value; it does not re-run when fresh filter_options arrive for the newly loaded dataset."
+}
