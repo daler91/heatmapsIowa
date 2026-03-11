@@ -41,6 +41,8 @@ Help me build a heatmap app. Focusing on Iowa.
 - Added support for dynamic custom CSV fields, including numeric custom fields that can control marker size and color
 - Added automatic custom-field filters, custom-field metadata in dataset summaries, and custom-field rendering across detail panels and dataset views
 - Fixed mixed-validity numeric column handling so malformed row values fall back safely instead of removing the field from map styling controls
+- Added a second built-in sample dataset: **Iowa City Lending Snapshot**, covering 26 Iowa cities with sample dollars lent, loans count, approval rate, lender type, and target program fields
+- Added dataset-level visual defaults so the lending sample automatically opens with color based on dollars lent and circle size based on loans count
 
 ## Prioritized Backlog
 ### P0
@@ -50,6 +52,7 @@ Help me build a heatmap app. Focusing on Iowa.
 - Direct automated test hooks for Leaflet markers if deeper map regression coverage is needed
 - Dataset deletion/archive controls for uploaded datasets
 - CSV validation preview before upload
+- Optional dataset-specific labels for summary cards (for example, showing dollars lent instead of generic score language)
 
 ### P2
 - Saved filter presets for recurring board or partner reports

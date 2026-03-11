@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { motion } from "framer-motion";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -509,6 +509,7 @@ export default function DashboardPage() {
   const [visualSettings, setVisualSettings] = useState({ colorField: "value", sizeField: "value" });
   const [selectedPoint, setSelectedPoint] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const appliedDatasetDefaultsRef = useRef(null);
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true);
@@ -565,15 +566,22 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!activeDataset) return;
+    if (appliedDatasetDefaultsRef.current === activeDataset.dataset_id) return;
+
     const visualFields = dashboard.filter_options.visual_numeric_fields || ["value"];
     const defaultColorField = activeDataset.default_color_field || "value";
     const defaultSizeField = activeDataset.default_size_field || "value";
+
+    const colorFieldReady = defaultColorField === "value" || visualFields.includes(defaultColorField);
+    const sizeFieldReady = defaultSizeField === "value" || visualFields.includes(defaultSizeField);
+    if (!colorFieldReady || !sizeFieldReady) return;
 
     setVisualSettings({
       colorField: visualFields.includes(defaultColorField) ? defaultColorField : "value",
       sizeField: visualFields.includes(defaultSizeField) ? defaultSizeField : "value",
     });
-  }, [activeDataset?.dataset_id]);
+    appliedDatasetDefaultsRef.current = activeDataset.dataset_id;
+  }, [activeDataset, dashboard.filter_options.visual_numeric_fields]);
 
   const metricCards = useMemo(
     () => [
@@ -613,6 +621,7 @@ export default function DashboardPage() {
   const handleDatasetChange = (value) => {
     setFilters(EMPTY_FILTERS);
     setVisualSettings({ colorField: "value", sizeField: "value" });
+    appliedDatasetDefaultsRef.current = null;
     setActiveDatasetId(value);
   };
 
