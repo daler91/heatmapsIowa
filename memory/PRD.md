@@ -43,6 +43,9 @@ Help me build a heatmap app. Focusing on Iowa.
 - Fixed mixed-validity numeric column handling so malformed row values fall back safely instead of removing the field from map styling controls
 - Added a second built-in sample dataset: **Iowa City Lending Snapshot**, covering 26 Iowa cities with sample dollars lent, loans count, approval rate, lender type, and target program fields
 - Added dataset-level visual defaults so the lending sample automatically opens with color based on dollars lent and circle size based on loans count
+- Refactored frontend API access into a shared config layer so the app can point at a non-Emergent backend using environment variables instead of page-level hardcoding
+- Added portability support files: `frontend/.env.example`, `backend/.env.example`, root `PORTABILITY.md`, and `api/index.py` for serverless-style backend imports
+- Hardened backend CORS parsing so moving the frontend to another host is simpler and more predictable
 
 ## Prioritized Backlog
 ### P0
@@ -53,6 +56,7 @@ Help me build a heatmap app. Focusing on Iowa.
 - Dataset deletion/archive controls for uploaded datasets
 - CSV validation preview before upload
 - Optional dataset-specific labels for summary cards (for example, showing dollars lent instead of generic score language)
+- Optional chart container hardening to eliminate transient Recharts width/height warnings during route transitions
 
 ### P2
 - Saved filter presets for recurring board or partner reports
