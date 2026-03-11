@@ -1,0 +1,56 @@
+{
+  "summary": "Validated backend + frontend custom-field enhancements end-to-end on public URL. Core flows pass (upload, metadata propagation, color/size selectors, custom filters, detail panel, Dataset Studio guidance). Found one requirement gap for bad numeric values in a custom numeric column.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/heatmap/upload",
+        "issue": "If one row contains non-numeric text in an otherwise numeric custom column (e.g., jobs_supported='bad_data'), the whole column is classified as categorical, so it is removed from custom_numeric_fields/visual_numeric_fields. This breaks requirement that bad row values should fallback safely while size control remains available.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Upload dataset with mixed-validity numeric custom field -> choose size field",
+        "issue": "jobs_supported does not appear in size selector when one row has bad_data, because backend reclassifies field as categorical.",
+        "affected_selectors": [
+          "[data-testid='dashboard-size-field-select']",
+          "[data-testid='dashboard-size-field-option-jobs_supported']"
+        ]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_heatmap_endpoints.py",
+    "/app/backend/tests/test_heatmap_requirements_gap.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/pytest_requirements_gap.xml"
+  ],
+  "action_items": [
+    "Adjust custom-column typing logic to keep numeric columns numeric even with partial bad values (coerce bad/missing per-row to null).",
+    "Ensure bad/missing values in chosen size field fallback to medium marker radius without removing that field from visual selectors.",
+    "Re-run failing regression test test_bad_value_in_numeric_custom_field_still_keeps_field_available_for_size after fix."
+  ],
+  "critical_code_review_comments": [
+    "Root cause appears in classify_custom_columns(): it requires converted.notna().all() for numeric classification, which is too strict for mixed-validity numeric columns.",
+    "Dashboard fallback rendering is implemented correctly once field remains numeric (resolveMarkerRadius handles null -> medium radius)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_heatmap_endpoints.py",
+    "/app/backend/tests/test_heatmap_requirements_gap.py",
+    "/app/test_reports/iteration_2.json"
+  ],
+  "success_rate": {
+    "backend": "88%",
+    "frontend": "85%"
+  },
+  "seed_data_creation": "Created temporary uploaded datasets via /api/heatmap/upload during pytest and Playwright runs.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Passing: core custom-field upload/display/filter/style flows. Failing requirement case reproduced in API + UI when numeric custom column contains one malformed text value. See pytest_requirements_gap.xml and frontend_bad_numeric_repro.jpg.",
+  "rca of the issue": "Repro: upload CSV where jobs_supported has values [bad_data, 44]. Actual: jobs_supported is treated as categorical, missing from visual size options. Expected: field should remain numeric, bad row should fallback (null/medium). Mitigation: classify numeric by majority/attempted coercion with threshold and store per-row numeric only when parseable."
+}

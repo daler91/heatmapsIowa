@@ -47,6 +47,7 @@ def test_heatmap_bootstrap_returns_demo_payload(api_client, api_base_url):
     assert isinstance(data.get("datasets"), list)
     assert isinstance(data.get("points"), list)
     assert isinstance(data.get("summary"), dict)
+    assert isinstance(data.get("filter_options", {}).get("visual_numeric_fields"), list)
     assert "total_points" in data["summary"]
     assert data["summary"]["total_points"] >= 0
 
@@ -54,9 +55,9 @@ def test_heatmap_bootstrap_returns_demo_payload(api_client, api_base_url):
 def test_heatmap_upload_then_dataset_appears_and_bootstrap_loads(api_client, api_base_url):
     dataset_suffix = uuid.uuid4().hex[:8]
     dataset_name = f"TEST Iowa Upload {dataset_suffix}"
-    csv_content = """label,city,county,sector,year,value,latitude,longitude,description,source,tags
-Newton Workforce Site,Newton,Jasper,Manufacturing,2025,78,41.699,-93.047,Workforce expansion signal,Partner survey,workforce|expansion
-Cedar Valley Logistics,Cedar Falls,Black Hawk,Logistics,2024,82,42.534,-92.445,Freight momentum,Regional brief,freight|distribution
+    csv_content = """label,city,county,sector,year,value,latitude,longitude,description,source,tags,jobs_supported,project_pipeline,program_focus
+Newton Workforce Site,Newton,Jasper,Manufacturing,2025,78,41.699,-93.047,Workforce expansion signal,Partner survey,workforce|expansion,42,7,Industrial retention
+Cedar Valley Logistics,Cedar Falls,Black Hawk,Logistics,2024,82,42.534,-92.445,Freight momentum,Regional brief,freight|distribution,65,11,Freight growth
 """
 
     response = api_client.post(
@@ -70,6 +71,10 @@ Cedar Valley Logistics,Cedar Falls,Black Hawk,Logistics,2024,82,42.534,-92.445,F
     assert upload_data["name"] == dataset_name
     assert upload_data["source_type"] == "upload"
     assert upload_data["point_count"] == 2
+    assert "jobs_supported" in upload_data["custom_numeric_fields"]
+    assert "project_pipeline" in upload_data["custom_numeric_fields"]
+    assert "program_focus" in upload_data["custom_categorical_fields"]
+    assert "jobs_supported" in upload_data["visual_numeric_fields"]
     uploaded_dataset_id = upload_data["dataset_id"]
 
     datasets_response = api_client.get(f"{api_base_url}/api/heatmap/datasets", timeout=20)
@@ -89,6 +94,10 @@ Cedar Valley Logistics,Cedar Falls,Black Hawk,Logistics,2024,82,42.534,-92.445,F
     assert bootstrap["active_dataset_id"] == uploaded_dataset_id
     assert len(bootstrap["points"]) == 2
     assert bootstrap["summary"]["total_points"] == 2
+    assert bootstrap["points"][0]["custom_numeric_fields"]
+    assert bootstrap["points"][0]["custom_categorical_fields"]
+    assert "jobs_supported" in bootstrap["filter_options"]["custom_numeric_fields"]
+    assert "program_focus" in bootstrap["filter_options"]["custom_categorical_fields"]
 
 
 def test_heatmap_filters_work_with_search_year_sector_and_range(api_client, api_base_url):
@@ -116,6 +125,77 @@ def test_heatmap_filters_work_with_search_year_sector_and_range(api_client, api_
     assert 80 <= first["value"] <= 90
 
 
+def test_heatmap_custom_field_filters_work(api_client, api_base_url):
+    dataset_suffix = uuid.uuid4().hex[:8]
+    dataset_name = f"TEST Iowa Custom Filters {dataset_suffix}"
+    csv_content = """label,city,county,sector,year,value,latitude,longitude,description,source,tags,jobs_supported,project_pipeline,program_focus
+Marshalltown Employer Surge,Marshalltown,Marshall,Manufacturing,2025,80,42.0494,-92.9070,Employer pipeline is strong,Partner survey,manufacturing|jobs,88,14,Employer expansion
+Decorah Community Boost,Decorah,Winneshiek,Community,2024,68,43.3033,-91.7857,Community investment signal,Regional brief,community|rural,24,4,Rural quality of life
+"""
+
+    upload_response = api_client.post(
+        f"{api_base_url}/api/heatmap/upload",
+        files={"file": ("custom_filter_upload.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        data={"dataset_name": dataset_name, "description": "TEST custom filters upload"},
+        timeout=30,
+    )
+    assert upload_response.status_code == 200
+    dataset_id = upload_response.json()["dataset_id"]
+
+    response = api_client.get(
+        f"{api_base_url}/api/heatmap/bootstrap",
+        params={
+            "dataset_id": dataset_id,
+            "custom_category_filters": '{"program_focus":"Employer expansion"}',
+            "custom_numeric_filters": '{"jobs_supported":{"min":80,"max":100}}',
+        },
+        timeout=20,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["summary"]["total_points"] == 1
+    assert data["points"][0]["custom_categorical_fields"]["program_focus"] == "Employer expansion"
+    assert data["points"][0]["custom_numeric_fields"]["jobs_supported"] == 88
+
+
+# Missing custom numeric values should not break dataset metadata/filter ranges
+def test_heatmap_missing_custom_numeric_value_is_handled_safely(api_client, api_base_url):
+    dataset_suffix = uuid.uuid4().hex[:8]
+    dataset_name = f"TEST Iowa Missing Size {dataset_suffix}"
+    csv_content = """label,city,county,sector,year,value,latitude,longitude,description,source,tags,jobs_supported,project_pipeline,program_focus
+Des Moines Missing Size,Des Moines,Polk,Workforce,2025,95,41.5868,-93.6250,Missing numeric custom value,Partner intake,workforce|priority,,12,Capacity building
+Cedar Rapids Active,Cedar Rapids,Linn,Logistics,2024,90,41.9779,-91.6656,Has full custom fields,Regional brief,logistics|freight,40,9,Freight growth
+Ames Expansion,Ames,Story,AgTech,2025,85,42.0308,-93.6319,Has full custom fields,Partner intake,agtech|innovation,70,15,Innovation pipeline
+"""
+
+    upload_response = api_client.post(
+        f"{api_base_url}/api/heatmap/upload",
+        files={"file": ("missing_custom_numeric.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        data={"dataset_name": dataset_name, "description": "TEST missing custom numeric value"},
+        timeout=30,
+    )
+    assert upload_response.status_code == 200
+    upload_data = upload_response.json()
+    dataset_id = upload_data["dataset_id"]
+
+    assert "jobs_supported" in upload_data["custom_numeric_fields"]
+    assert "jobs_supported" in upload_data["visual_numeric_fields"]
+
+    bootstrap_response = api_client.get(
+        f"{api_base_url}/api/heatmap/bootstrap",
+        params={"dataset_id": dataset_id},
+        timeout=20,
+    )
+    assert bootstrap_response.status_code == 200
+    data = bootstrap_response.json()
+
+    assert data["summary"]["total_points"] == 3
+    assert "jobs_supported" in data["filter_options"]["custom_numeric_fields"]
+    assert data["filter_options"]["custom_numeric_fields"]["jobs_supported"]["min"] == 40
+    assert data["filter_options"]["custom_numeric_fields"]["jobs_supported"]["max"] == 70
+    assert any("jobs_supported" not in point["custom_numeric_fields"] for point in data["points"])
+
+
 def test_heatmap_point_detail_returns_selected_point(api_client, api_base_url):
     bootstrap_response = api_client.get(f"{api_base_url}/api/heatmap/bootstrap", timeout=20)
     assert bootstrap_response.status_code == 200
@@ -129,3 +209,4 @@ def test_heatmap_point_detail_returns_selected_point(api_client, api_base_url):
     assert detail["id"] == point_id
     assert isinstance(detail["label"], str)
     assert isinstance(detail["value"], (int, float))
+    assert isinstance(detail.get("custom_fields", {}), dict)

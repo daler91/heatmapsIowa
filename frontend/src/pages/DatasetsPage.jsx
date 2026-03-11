@@ -10,6 +10,8 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { FileSpreadsheet, MapPinned, Sparkles, UploadCloud } from "lucide-react";
 
+const humanizeFieldName = (value) => value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function DatasetsPage() {
@@ -83,7 +85,7 @@ export default function DatasetsPage() {
             </div>
             <CardTitle className="font-display text-4xl uppercase tracking-tight text-neutral-950" data-testid="datasets-upload-title">Upload custom Iowa heatmap data</CardTitle>
             <CardDescription className="max-w-2xl text-base leading-8 text-neutral-600" data-testid="datasets-upload-description">
-              Bring in your own CSV and instantly point the Iowa map at custom opportunity signals, community assets, or any nonprofit tracking dataset.
+              Bring in your own CSV and instantly point the Iowa map at custom opportunity signals, community assets, or any nonprofit tracking dataset. Extra numeric columns can drive marker size and color, and extra text fields become filters.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -106,7 +108,7 @@ export default function DatasetsPage() {
                   <div>
                     <p className="text-lg font-semibold text-neutral-950" data-testid="datasets-upload-file-label">Choose CSV file</p>
                     <p className="mt-2 text-sm leading-7 text-neutral-600" data-testid="datasets-upload-file-copy">
-                      Required columns: latitude, longitude, value. Optional fields like city, county, sector, year, description, source, and tags will enrich the detail cards.
+                      Required columns: latitude, longitude, value. Add any extra numeric or text fields you want — the app will surface them in filters, details, and map styling controls.
                     </p>
                     <p className="mt-3 text-sm font-semibold text-amber-700" data-testid="datasets-upload-file-selected-name">{file ? file.name : "No file selected yet"}</p>
                   </div>
@@ -151,6 +153,21 @@ export default function DatasetsPage() {
                 </div>
               </div>
 
+              <div className="grid gap-4 sm:grid-cols-2" data-testid="datasets-template-custom-field-support-grid">
+                <div className="rounded-[24px] bg-amber-50 p-4" data-testid="datasets-template-custom-numeric-card">
+                  <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-700">Custom numeric fields</p>
+                  <p className="mt-2 text-sm leading-7 text-neutral-700" data-testid="datasets-template-custom-numeric-copy">
+                    Great for jobs supported, project pipeline, investment amount, readiness score, or any column you want to use for circle size, color, and range filters.
+                  </p>
+                </div>
+                <div className="rounded-[24px] bg-emerald-50 p-4" data-testid="datasets-template-custom-category-card">
+                  <p className="text-xs font-semibold uppercase tracking-[0.28em] text-emerald-700">Custom category fields</p>
+                  <p className="mt-2 text-sm leading-7 text-neutral-700" data-testid="datasets-template-custom-category-copy">
+                    Use columns like program focus, region, stage, partner type, or community priority to create dropdown filters and richer point details.
+                  </p>
+                </div>
+              </div>
+
               <div className="rounded-[28px] bg-neutral-950 p-5 text-white" data-testid="datasets-template-sample-row-card">
                 <div className="flex items-center gap-3">
                   <Sparkles className="h-5 w-5 text-amber-300" />
@@ -178,7 +195,28 @@ export default function DatasetsPage() {
                       <div className="mt-3 flex flex-wrap gap-2" data-testid={`datasets-existing-badges-${dataset.dataset_id}`}>
                         <Badge className="rounded-full bg-neutral-950 text-white">{dataset.point_count} points</Badge>
                         <Badge variant="secondary" className="rounded-full bg-emerald-100 text-emerald-900">{dataset.source_type}</Badge>
+                        <Badge variant="secondary" className="rounded-full bg-amber-100 text-amber-900" data-testid={`datasets-existing-custom-field-count-${dataset.dataset_id}`}>
+                          {dataset.custom_fields?.length || 0} custom fields
+                        </Badge>
                       </div>
+
+                      {(dataset.custom_fields?.length || 0) > 0 && (
+                        <div className="mt-4 space-y-3" data-testid={`datasets-existing-custom-fields-${dataset.dataset_id}`}>
+                          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-500">Available custom fields</p>
+                          <div className="flex flex-wrap gap-2">
+                            {dataset.custom_fields.slice(0, 8).map((field) => (
+                              <Badge key={field} className="rounded-full bg-white text-neutral-950 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.08)]" data-testid={`datasets-existing-custom-field-${dataset.dataset_id}-${field}`}>
+                                {humanizeFieldName(field)}
+                              </Badge>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap gap-2 text-xs uppercase tracking-[0.18em] text-neutral-500" data-testid={`datasets-existing-style-fields-${dataset.dataset_id}`}>
+                              <span data-testid={`datasets-existing-visual-fields-${dataset.dataset_id}`}>
+                              Visual fields: {((dataset.visual_numeric_fields && dataset.visual_numeric_fields.length > 0) ? dataset.visual_numeric_fields : ["value"]).map(humanizeFieldName).join(", ")}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <Button type="button" variant="outline" className="rounded-full bg-white" onClick={() => openDataset(dataset.dataset_id)} data-testid={`datasets-open-map-button-${dataset.dataset_id}`}>

@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
 from io import BytesIO
+import json
 import logging
 import os
 from pathlib import Path
 import re
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 import uuid
 
 import pandas as pd
@@ -27,6 +28,32 @@ api_router = APIRouter(prefix="/api")
 
 DEMO_DATASET_ID = "demo-iowa-opportunities"
 DEMO_DATASET_NAME = "Iowa Opportunity Signals"
+RESERVED_UPLOAD_COLUMNS = {
+    "id",
+    "label",
+    "name",
+    "location",
+    "site_name",
+    "city",
+    "community",
+    "county",
+    "sector",
+    "category",
+    "year",
+    "value",
+    "score",
+    "intensity",
+    "latitude",
+    "lat",
+    "longitude",
+    "lng",
+    "lon",
+    "description",
+    "notes",
+    "source",
+    "source_label",
+    "tags",
+}
 
 DEMO_POINT_SEED = [
     {
@@ -253,6 +280,10 @@ class DatasetSummary(BaseModel):
     uploaded_at: str
     last_updated: str
     file_name: Optional[str] = None
+    custom_fields: List[str] = []
+    custom_numeric_fields: List[str] = []
+    custom_categorical_fields: List[str] = []
+    visual_numeric_fields: List[str] = []
 
 
 class HeatmapPoint(BaseModel):
@@ -275,12 +306,24 @@ class HeatmapPoint(BaseModel):
     tags: List[str] = []
     intensity: str
     uploaded_at: str
+    custom_fields: Dict[str, Any] = Field(default_factory=dict)
+    custom_numeric_fields: Dict[str, float] = Field(default_factory=dict)
+    custom_categorical_fields: Dict[str, str] = Field(default_factory=dict)
+
+
+class NumericRange(BaseModel):
+    min: float
+    max: float
 
 
 class FilterOptions(BaseModel):
     sectors: List[str]
     years: List[int]
     counties: List[str]
+    visual_numeric_fields: List[str]
+    numeric_field_ranges: Dict[str, NumericRange]
+    custom_categorical_fields: Dict[str, List[str]]
+    custom_numeric_fields: Dict[str, NumericRange]
 
 
 class OverviewStats(BaseModel):
@@ -357,6 +400,53 @@ def clean_tags(value) -> List[str]:
     return [tag.strip() for tag in raw if tag and tag.strip()]
 
 
+def clean_custom_numeric_fields(values: Optional[dict]) -> Dict[str, float]:
+    cleaned: Dict[str, float] = {}
+    for key, value in (values or {}).items():
+        numeric_value = clean_float(value, None)
+        if numeric_value is not None:
+            cleaned[key] = round(numeric_value, 2)
+    return cleaned
+
+
+def clean_custom_categorical_fields(values: Optional[dict]) -> Dict[str, str]:
+    cleaned: Dict[str, str] = {}
+    for key, value in (values or {}).items():
+        text_value = clean_text(value)
+        if text_value:
+            cleaned[key] = text_value
+    return cleaned
+
+
+def parse_json_query_dict(raw_value: Optional[str], label: str) -> Dict[str, Any]:
+    if not raw_value:
+        return {}
+    try:
+        parsed = json.loads(raw_value)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"{label} must be valid JSON") from exc
+    if not isinstance(parsed, dict):
+        raise HTTPException(status_code=400, detail=f"{label} must be a JSON object")
+    return parsed
+
+
+def classify_custom_columns(dataframe: pd.DataFrame, custom_columns: List[str]) -> tuple[List[str], List[str]]:
+    numeric_columns: List[str] = []
+    categorical_columns: List[str] = []
+
+    for column in custom_columns:
+        series = dataframe[column].dropna()
+        if series.empty:
+            categorical_columns.append(column)
+            continue
+        converted = pd.to_numeric(series, errors="coerce")
+        if converted.notna().all():
+            numeric_columns.append(column)
+        else:
+            categorical_columns.append(column)
+    return sorted(numeric_columns), sorted(categorical_columns)
+
+
 def intensity_for_value(value: float) -> str:
     if value >= 85:
         return "high"
@@ -376,6 +466,12 @@ def build_dataset_doc(
 ) -> dict:
     sectors = sorted({point["sector"] for point in points})
     years = sorted({point["year"] for point in points})
+    custom_numeric_fields = sorted(
+        {key for point in points for key in point.get("custom_numeric_fields", {}).keys()}
+    )
+    custom_categorical_fields = sorted(
+        {key for point in points for key in point.get("custom_categorical_fields", {}).keys()}
+    )
     return {
         "dataset_id": dataset_id,
         "name": name,
@@ -387,10 +483,22 @@ def build_dataset_doc(
         "uploaded_at": uploaded_at,
         "last_updated": uploaded_at,
         "file_name": file_name,
+        "custom_fields": sorted({*custom_numeric_fields, *custom_categorical_fields}),
+        "custom_numeric_fields": custom_numeric_fields,
+        "custom_categorical_fields": custom_categorical_fields,
+        "visual_numeric_fields": ["value", *custom_numeric_fields],
     }
 
 
-def build_point_record(raw: dict, dataset_id: str, dataset_name: str, source_type: str, uploaded_at: str) -> dict:
+def build_point_record(
+    raw: dict,
+    dataset_id: str,
+    dataset_name: str,
+    source_type: str,
+    uploaded_at: str,
+    custom_numeric_fields: Optional[dict] = None,
+    custom_categorical_fields: Optional[dict] = None,
+) -> dict:
     current_year = datetime.now(timezone.utc).year
     label = clean_text(raw.get("label") or raw.get("name") or raw.get("location") or raw.get("city"), "Untitled point")
     city = clean_text(raw.get("city"), "Unknown city")
@@ -403,6 +511,8 @@ def build_point_record(raw: dict, dataset_id: str, dataset_name: str, source_typ
     description = clean_text(raw.get("description"), "No description provided.")
     source_label = clean_text(raw.get("source_label") or raw.get("source"), "Uploaded dataset")
     tags = clean_tags(raw.get("tags"))
+    numeric_custom_values = clean_custom_numeric_fields(custom_numeric_fields or raw.get("custom_numeric_fields"))
+    categorical_custom_values = clean_custom_categorical_fields(custom_categorical_fields or raw.get("custom_categorical_fields"))
 
     return {
         "id": clean_text(raw.get("id"), str(uuid.uuid4())),
@@ -422,6 +532,9 @@ def build_point_record(raw: dict, dataset_id: str, dataset_name: str, source_typ
         "tags": tags,
         "intensity": intensity_for_value(value),
         "uploaded_at": uploaded_at,
+        "custom_fields": {**categorical_custom_values, **numeric_custom_values},
+        "custom_numeric_fields": numeric_custom_values,
+        "custom_categorical_fields": categorical_custom_values,
     }
 
 
@@ -433,6 +546,8 @@ def build_point_record_from_csv(
     dataset_id: str,
     dataset_name: str,
     uploaded_at: str,
+    numeric_custom_columns: List[str],
+    categorical_custom_columns: List[str],
 ) -> Optional[dict]:
     latitude = clean_float(row.get(lat_col), None)
     longitude = clean_float(row.get(lon_col), None)
@@ -440,6 +555,17 @@ def build_point_record_from_csv(
 
     if latitude is None or longitude is None or value is None:
         return None
+
+    custom_numeric_values = {
+        column: row.get(column)
+        for column in numeric_custom_columns
+        if clean_float(row.get(column), None) is not None
+    }
+    custom_categorical_values = {
+        column: row.get(column)
+        for column in categorical_custom_columns
+        if clean_text(row.get(column))
+    }
 
     record = build_point_record(
         {
@@ -460,6 +586,8 @@ def build_point_record_from_csv(
         dataset_name,
         "upload",
         uploaded_at,
+        custom_numeric_fields=custom_numeric_values,
+        custom_categorical_fields=custom_categorical_values,
     )
 
     if not (-97.5 <= record["longitude"] <= -89.0 and 40.0 <= record["latitude"] <= 43.7):
@@ -468,10 +596,31 @@ def build_point_record_from_csv(
 
 
 def build_filter_options(points: List[dict]) -> FilterOptions:
+    custom_categorical_fields: Dict[str, set] = {}
+    custom_numeric_values: Dict[str, List[float]] = {}
+
+    for point in points:
+        for key, value in point.get("custom_categorical_fields", {}).items():
+            custom_categorical_fields.setdefault(key, set()).add(value)
+        for key, value in point.get("custom_numeric_fields", {}).items():
+            custom_numeric_values.setdefault(key, []).append(value)
+
+    numeric_field_ranges: Dict[str, NumericRange] = {}
+    if points:
+        base_values = [point["value"] for point in points]
+        numeric_field_ranges["value"] = NumericRange(min=min(base_values), max=max(base_values))
+    for key, values in custom_numeric_values.items():
+        if values:
+            numeric_field_ranges[key] = NumericRange(min=min(values), max=max(values))
+
     return FilterOptions(
         sectors=sorted({point["sector"] for point in points}),
         years=sorted({point["year"] for point in points}),
         counties=sorted({point["county"] for point in points}),
+        visual_numeric_fields=["value", *sorted(custom_numeric_values.keys())],
+        numeric_field_ranges=numeric_field_ranges,
+        custom_categorical_fields={key: sorted(values) for key, values in custom_categorical_fields.items()},
+        custom_numeric_fields={key: NumericRange(min=min(values), max=max(values)) for key, values in custom_numeric_values.items() if values},
     )
 
 
@@ -543,6 +692,8 @@ async def get_points_for_dataset(
     search: Optional[str] = None,
     min_value: Optional[float] = None,
     max_value: Optional[float] = None,
+    custom_category_filters: Optional[Dict[str, str]] = None,
+    custom_numeric_filters: Optional[Dict[str, Dict[str, float]]] = None,
 ) -> List[dict]:
     query: dict = {"dataset_id": dataset_id}
 
@@ -556,6 +707,19 @@ async def get_points_for_dataset(
             query["value"]["$gte"] = min_value
         if max_value is not None:
             query["value"]["$lte"] = max_value
+    for field, selected_value in (custom_category_filters or {}).items():
+        if selected_value:
+            query[f"custom_categorical_fields.{field}"] = selected_value
+    for field, bounds in (custom_numeric_filters or {}).items():
+        range_query: dict = {}
+        minimum = clean_float(bounds.get("min"), None)
+        maximum = clean_float(bounds.get("max"), None)
+        if minimum is not None:
+            range_query["$gte"] = minimum
+        if maximum is not None:
+            range_query["$lte"] = maximum
+        if range_query:
+            query[f"custom_numeric_fields.{field}"] = range_query
     if search:
         query["$or"] = [
             {"label": {"$regex": search, "$options": "i"}},
@@ -570,11 +734,7 @@ async def get_points_for_dataset(
 async def ensure_demo_dataset() -> None:
     existing_dataset = await db.datasets.find_one({"dataset_id": DEMO_DATASET_ID}, {"_id": 0})
     existing_points = await db.heatmap_points.count_documents({"dataset_id": DEMO_DATASET_ID})
-
-    if existing_dataset and existing_points:
-        return
-
-    uploaded_at = iso_now()
+    uploaded_at = existing_dataset.get("uploaded_at", iso_now()) if existing_dataset else iso_now()
     points = [
         build_point_record(seed, DEMO_DATASET_ID, DEMO_DATASET_NAME, "demo", uploaded_at)
         for seed in DEMO_POINT_SEED
@@ -587,6 +747,8 @@ async def ensure_demo_dataset() -> None:
         uploaded_at,
         points,
     )
+    dataset_doc["uploaded_at"] = uploaded_at
+    dataset_doc["last_updated"] = iso_now()
 
     await db.datasets.update_one(
         {"dataset_id": DEMO_DATASET_ID},
@@ -612,7 +774,23 @@ async def root() -> dict:
 async def get_csv_template() -> dict:
     return {
         "required_columns": ["latitude", "longitude", "value"],
-        "optional_columns": ["label", "city", "county", "sector", "year", "description", "source", "tags"],
+        "optional_columns": [
+            "label",
+            "city",
+            "county",
+            "sector",
+            "year",
+            "description",
+            "source",
+            "tags",
+            "jobs_supported",
+            "project_pipeline",
+            "program_focus",
+        ],
+        "custom_field_support": {
+            "numeric_fields_can_control": ["circle size", "circle color", "numeric range filters"],
+            "categorical_fields_can_control": ["dropdown filters", "detail panel context", "dataset summaries"],
+        },
         "sample_row": {
             "label": "Newton Workforce Site",
             "city": "Newton",
@@ -625,6 +803,9 @@ async def get_csv_template() -> dict:
             "description": "Example economic development signal point.",
             "source": "Partner survey",
             "tags": "workforce, expansion",
+            "jobs_supported": 42,
+            "project_pipeline": 7,
+            "program_focus": "Industrial retention",
         },
     }
 
@@ -643,6 +824,8 @@ async def get_heatmap_dashboard(
     search: Optional[str] = Query(None),
     min_value: Optional[float] = Query(None),
     max_value: Optional[float] = Query(None),
+    custom_category_filters: Optional[str] = Query(None),
+    custom_numeric_filters: Optional[str] = Query(None),
 ) -> DashboardResponse:
     await ensure_demo_dataset()
     datasets = await get_dataset_documents()
@@ -651,8 +834,28 @@ async def get_heatmap_dashboard(
     if active_dataset_id not in available_ids:
         raise HTTPException(status_code=404, detail="Dataset not found")
 
+    parsed_category_filters = {
+        key: clean_text(value)
+        for key, value in parse_json_query_dict(custom_category_filters, "custom_category_filters").items()
+        if clean_text(value)
+    }
+    parsed_numeric_filters = {
+        key: value
+        for key, value in parse_json_query_dict(custom_numeric_filters, "custom_numeric_filters").items()
+        if isinstance(value, dict)
+    }
+
     all_points = await get_points_for_dataset(active_dataset_id)
-    filtered_points = await get_points_for_dataset(active_dataset_id, sector, year, search, min_value, max_value)
+    filtered_points = await get_points_for_dataset(
+        active_dataset_id,
+        sector,
+        year,
+        search,
+        min_value,
+        max_value,
+        parsed_category_filters,
+        parsed_numeric_filters,
+    )
 
     return DashboardResponse(
         active_dataset_id=active_dataset_id,
@@ -712,10 +915,22 @@ async def upload_heatmap_dataset(
         "Uploaded custom Iowa dataset for point-based heatmap analysis.",
     )
     dataset_id = f"upload-{uuid.uuid4().hex[:10]}"
+    custom_columns = [column for column in dataframe.columns if column not in RESERVED_UPLOAD_COLUMNS]
+    numeric_custom_columns, categorical_custom_columns = classify_custom_columns(dataframe, custom_columns)
 
     rows = dataframe.to_dict(orient="records")
     points = [
-        build_point_record_from_csv(row, lat_col, lon_col, value_col, dataset_id, final_name, uploaded_at)
+        build_point_record_from_csv(
+            row,
+            lat_col,
+            lon_col,
+            value_col,
+            dataset_id,
+            final_name,
+            uploaded_at,
+            numeric_custom_columns,
+            categorical_custom_columns,
+        )
         for row in rows
     ]
     points = [point for point in points if point is not None]

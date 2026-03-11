@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.248" timestamp="2026-03-11T16:23:29.254817+00:00" hostname="agent-env-2304a666-3835-4be5-a763-671b6b92e16b"><testcase classname="backend.tests.test_heatmap_requirements_gap" name="test_bad_value_in_numeric_custom_field_still_keeps_field_available_for_size" time="0.180"><failure message="AssertionError: assert 'jobs_supported' in []">backend/tests/test_heatmap_requirements_gap.py:47: in test_bad_value_in_numeric_custom_field_still_keeps_field_available_for_size
+    assert "jobs_supported" in upload_data["custom_numeric_fields"]
+E   AssertionError: assert 'jobs_supported' in []</failure></testcase></testsuite></testsuites>
