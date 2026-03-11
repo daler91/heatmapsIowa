@@ -26,6 +26,13 @@ db = client[os.environ["DB_NAME"]]
 app = FastAPI(title="Iowa Heatmap API")
 api_router = APIRouter(prefix="/api")
 
+
+def parse_cors_origins(raw_value: str) -> List[str]:
+    cleaned = raw_value.strip().strip('"').strip("'")
+    if cleaned == "*":
+        return ["*"]
+    return [origin.strip() for origin in cleaned.split(",") if origin.strip()]
+
 DEMO_DATASET_ID = "demo-iowa-opportunities"
 DEMO_DATASET_NAME = "Iowa Opportunity Signals"
 LENDING_DEMO_DATASET_ID = "demo-iowa-city-lending"
@@ -1597,7 +1604,7 @@ async def upload_heatmap_dataset(
 
 app.include_router(api_router)
 
-cors_origins = os.environ.get("CORS_ORIGINS", "*").split(",")
+cors_origins = parse_cors_origins(os.environ.get("CORS_ORIGINS", "*"))
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=False if cors_origins == ["*"] else True,

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,12 +6,11 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
+import { apiClient } from "../lib/api";
 import { Textarea } from "../components/ui/textarea";
 import { FileSpreadsheet, MapPinned, Sparkles, UploadCloud } from "lucide-react";
 
 const humanizeFieldName = (value) => value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function DatasetsPage() {
   const navigate = useNavigate();
@@ -27,8 +25,8 @@ export default function DatasetsPage() {
     const loadResources = async () => {
       try {
         const [datasetsResponse, templateResponse] = await Promise.all([
-          axios.get(`${API}/heatmap/datasets`),
-          axios.get(`${API}/heatmap/template`),
+          apiClient.get("/heatmap/datasets"),
+          apiClient.get("/heatmap/template"),
         ]);
         setDatasets(datasetsResponse.data);
         setTemplate(templateResponse.data);
@@ -55,7 +53,7 @@ export default function DatasetsPage() {
       if (datasetName.trim()) formData.append("dataset_name", datasetName.trim());
       if (description.trim()) formData.append("description", description.trim());
 
-      const { data } = await axios.post(`${API}/heatmap/upload`, formData, {
+      const { data } = await apiClient.post("/heatmap/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
 

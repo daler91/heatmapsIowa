@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
 import { motion } from "framer-motion";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CircleMarker, MapContainer, TileLayer, ZoomControl } from "react-leaflet";
@@ -25,10 +24,9 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
+import { apiClient } from "../lib/api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "../components/ui/sheet";
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const IOWA_CENTER = [42.05, -93.6];
 const EMPTY_FILTERS = {
   sector: "All",
@@ -531,7 +529,7 @@ export default function DashboardPage() {
       if (Object.keys(activeCustomCategoryFilters).length > 0) params.custom_category_filters = JSON.stringify(activeCustomCategoryFilters);
       if (Object.keys(activeCustomNumericFilters).length > 0) params.custom_numeric_filters = JSON.stringify(activeCustomNumericFilters);
 
-      const { data } = await axios.get(`${API}/heatmap/bootstrap`, { params });
+      const { data } = await apiClient.get("/heatmap/bootstrap", { params });
       setDashboard(data);
       setActiveDatasetId(data.active_dataset_id);
       window.localStorage.setItem("preferredDatasetId", data.active_dataset_id);
